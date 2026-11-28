@@ -208,6 +208,7 @@ function renderList() {
           <button class="btn sm" data-act="renew" data-id="${c.id}">🔁 Renew / Naya code</button>
           <a class="btn sm ok" target="_blank" rel="noopener" href="${waLink(c.phone, reminderText(c))}">💬 Yaad-dehani</a>
           <a class="btn sm ghost" href="tel:${esc(c.phone)}">📞</a>
+          <button class="btn sm bad" data-act="block" data-id="${c.id}">⛔ Band</button>
           <button class="btn sm bad" data-act="del" data-id="${c.id}">🗑</button>
         </div></div>`;
     }).join("");
@@ -224,7 +225,7 @@ function formScreen() {
   const c = state.formFor ? db.customers.find((x) => x.id === state.formFor) : null;
   const r = state.result;
   const result = r ? `<div class="card" style="border-color:var(--ok)"><h3>✅ Code tayyar hai</h3>
-      <p class="note"><b>${esc(r.name)}</b> · ${r.months} mahina · ${fmtDate(r.expiresAt)} tak</p>
+      <p class="note"><b>${esc(r.name)}</b> · ${r.blocked ? "⛔ Band karne wala code (sirf 2 minute chalta hai)" : r.months + " mahina · " + fmtDate(r.expiresAt) + " tak"}</p>
       <div class="code" id="codebox">${esc(r.code)}</div>
       <div class="row">
         <button class="btn" data-act="copycode">📋 Code copy</button>
@@ -294,6 +295,22 @@ async function generate() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// "⛔ Band" dabane par: customer ke liye sirf 2 minute chalne wala code banta hai.
+// Customer jab ye code app mein daalta hai to purani lambi mudat badal jati hai aur app 2 minute baad lock ho jati hai.
+async function blockCustomer(id) {
+  const c = db.customers.find((x) => x.id === id);
+  if (!c) return;
+  if (!confirm(`"${c.name}" ka system band karne ka code banayein? System tabhi band hoga jab customer ye code app mein daalega.`)) return;
+  const expiresAt = nowSec() + 120; // 2 minute
+  const code = await makeCode({ deviceId: c.deviceId, name: c.name, business: c.business, months: 0, expiresAt, licenseId: "X-" + uid(), customerId: c.customerId });
+  c.expiresAt = nowSec(); // aap ki list mein ab "khatam" nazar aayega
+  save();
+  state.formFor = c.id; state.tab = "new";
+  state.result = { code, name: c.name, months: 0, expiresAt, phone: c.phone, blocked: true, message: `Bhatta Khata Pro: aap ki subscription band ki ja rahi hai.\n\nYe code app ke "Activation code" box mein paste karke Activate dabayein:\n\n${code}` };
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function makeBackup() { return JSON.stringify({ app: "bhatta-owner", v: 1, priv: db.priv, customers: db.customers }); }
 
 function restore() {
@@ -320,6 +337,7 @@ document.addEventListener("click", async (event) => {
     const c = db.customers.find((x) => x.id === el.dataset.id);
     if (c && confirm(`"${c.name}" ko list se hata dein? (un ka chalta hua system band nahi hoga)`)) { db.customers = db.customers.filter((x) => x.id !== c.id); save(); render(); }
   }
+  else if (act === "block") await blockCustomer(el.dataset.id);          // band karne ka code
   else if (act === "gen") await generate();
   else if (act === "copycode") copyText(state.result.code);
   else if (act === "copypub") copyText(publicKey());
@@ -335,7 +353,6 @@ document.addEventListener("click", async (event) => {
 
 document.addEventListener("input", (event) => {
   if (event.target.id === "search") { state.search = event.target.value; renderList(); }
-});
 
 // Shuru: public key nikalo, phir screen dikhao. Agar phone purana ho (Ed25519 nahi) to saaf paigham.
 try { PUB = await edPublic(fromB64u(db.priv)); }

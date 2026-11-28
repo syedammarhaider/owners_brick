@@ -1,46 +1,227 @@
-# Is file ko repo mein ".github/workflows/build-apk.yml" ke naam se rakhein, aur index.html repo ke root mein.
-# Bas 2 files chahiye: ye aur index.html. Baqi sab (package.json, Android project) ye khud banati hai.
-name: Build Owner APK
+# Put this file at .github/workflows/build-apk.yml in a PRIVATE GitHub repository,
+# with index.html, sw.js, manifest.json and icon.png in the repository root.
+name: Build APK
 on:
   push:
-    branches: [main, master]
   workflow_dispatch:
-
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - uses: android-actions/setup-android@v3
-      - name: Project files banao
-        run: |
-          mkdir -p www
-          cp index.html www/index.html
-          cat > package.json <<'EOF'
-          {"name":"bhatta-owner","version":"1.0.0","private":true,
-           "dependencies":{"@capacitor/android":"^6.2.0","@capacitor/core":"^6.2.0"},
-           "devDependencies":{"@capacitor/cli":"^6.2.0"}}
-          EOF
-          cat > capacitor.config.json <<'EOF'
-          {"appId":"com.bukhari.bhattaowner","appName":"Bhatta Owner","webDir":"www"}
-          EOF
-      - name: Android project banao
-        run: |
-          npm install --no-audit --no-fund
-          npx cap add android
-          npx cap sync android
-      - name: APK build
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: APK upload
-        uses: actions/upload-artifact@v4
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          name: Bhatta-Owner-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          gradle-version: '8.9'
+      - name: Create the Android project
+        run: |
+          set -e
+          mkdir -p android/app/src/main/java/app/fitdesk android/app/src/main/assets android/app/src/main/res/drawable
+          cp index.html sw.js manifest.json icon.png android/app/src/main/assets/
+          cp icon.png android/app/src/main/res/drawable/icon.png
+          echo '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' | base64 -d > android/app.keystore
+          cat > android/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'FitDesk'
+          include ':app'
+          EOF
+          cat > android/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          EOF
+          cat > android/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'app.fitdesk'
+            compileSdk 35
+            defaultConfig {
+              applicationId 'app.fitdesk'
+              minSdk 28
+              targetSdk 34
+              versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+              versionName '2.0'
+            }
+            signingConfigs {
+              debug {
+                storeFile rootProject.file('app.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+              }
+            }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+          }
+          EOF
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.CAMERA" />
+            <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+            <uses-permission android:name="android.permission.VIBRATE" />
+            <uses-feature android:name="android.hardware.camera" android:required="false" />
+            <application android:label="FitDesk" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"
+                  android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > android/app/src/main/java/app/fitdesk/MainActivity.java <<'EOF'
+          package app.fitdesk;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.hardware.biometrics.BiometricPrompt;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.CancellationSignal;
+          import android.view.WindowManager;
+          import android.webkit.*;
+          import android.widget.Toast;
+          import java.io.ByteArrayInputStream;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+            static final String HOST = "appassets.androidplatform.net";
+            WebView web;
+            ValueCallback<Uri[]> picker;
+            PermissionRequest camera;
+            String pending;
+
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              web = new WebView(this);
+              setContentView(web);
+              WebSettings s = web.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              web.addJavascriptInterface(new Bridge(), "Android");
+              web.setWebViewClient(new WebViewClient() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                  Uri u = r.getUrl();
+                  if (!HOST.equals(u.getHost())) return null;
+                  String p = u.getPath() == null || u.getPath().length() < 2 ? "index.html" : u.getPath().substring(1);
+                  String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "application/javascript"
+                      : p.endsWith(".json") ? "application/json" : "image/png";
+                  try {
+                    return new WebResourceResponse(type, "UTF-8", getAssets().open(p));
+                  } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+                  }
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  if (HOST.equals(r.getUrl().getHost())) return false;
+                  openOutside(r.getUrl());
+                  return true;
+                }
+              });
+              web.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                  if (picker != null) picker.onReceiveValue(null);
+                  picker = cb;
+                  try {
+                    startActivityForResult(params.createIntent(), 1);
+                  } catch (Exception e) {
+                    picker = null;
+                    return false;
+                  }
+                  return true;
+                }
+                @Override public void onPermissionRequest(final PermissionRequest r) {
+                  runOnUiThread(() -> {
+                    if (!HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                    camera = r;
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) grantCamera();
+                    else requestPermissions(new String[]{Manifest.permission.CAMERA}, 3);
+                  });
+                }
+              });
+              web.loadUrl("https://" + HOST + "/index.html");
+            }
+
+            void grantCamera() {
+              if (camera != null) camera.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+              camera = null;
+            }
+
+            @Override public void onRequestPermissionsResult(int code, String[] p, int[] result) {
+              if (code != 3) return;
+              if (result.length > 0 && result[0] == PackageManager.PERMISSION_GRANTED) grantCamera();
+              else if (camera != null) { camera.deny(); camera = null; }
+            }
+
+            void openOutside(Uri u) {
+              try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+              catch (Exception e) { Toast.makeText(this, "No app can open this link", Toast.LENGTH_LONG).show(); }
+            }
+
+            @Override protected void onActivityResult(int code, int result, Intent data) {
+              if (code == 1 && picker != null) {
+                picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+                picker = null;
+              }
+              if (code == 2 && result == RESULT_OK && data != null && pending != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                  out.write(pending.getBytes("UTF-8"));
+                  Toast.makeText(this, "File saved", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                  Toast.makeText(this, "Could not save the file", Toast.LENGTH_LONG).show();
+                }
+                pending = null;
+              }
+            }
+
+            @Override public void onBackPressed() {
+              web.evaluateJavascript("window.goBack ? goBack() : false", v -> { if (!"true".equals(v)) finish(); });
+            }
+
+            class Bridge {
+              @JavascriptInterface public void save(final String name, final String text) {
+                runOnUiThread(() -> {
+                  pending = text;
+                  Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  i.addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType("application/octet-stream");
+                  i.putExtra(Intent.EXTRA_TITLE, name);
+                  startActivityForResult(i, 2);
+                });
+              }
+              @JavascriptInterface public void biometric() {
+                runOnUiThread(() -> {
+                  BiometricPrompt prompt = new BiometricPrompt.Builder(MainActivity.this)
+                      .setTitle("FitDesk staff unlock")
+                      .setNegativeButton("Use PIN", getMainExecutor(), (d, w) -> { })
+                      .build();
+                  prompt.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
+                      web.evaluateJavascript("window.bioOk && bioOk()", null);
+                    }
+                  });
+                });
+              }
+            }
+          }
+          EOF
+      - name: Build
+        run: gradle -p android assembleDebug --no-daemon
+      - name: Rename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk FitDesk.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FitDesk-APK
+          path: FitDesk.apk

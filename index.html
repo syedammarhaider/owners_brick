@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#7c2d12">
+<title>Bhatta Owner</title>
+<style>:root{--bg:#fbf6ee;--card:#fff;--ink:#2a1a12;--mut:#7a6a5f;--brand:#b4491f;--brand2:#7c2d12;--ok:#2f7d4f;--warn:#c27c0e;--bad:#c0392b;--line:#eadfce}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif;font-size:15px}
+#app{max-width:640px;margin:0 auto;padding:0 12px 92px}
+header{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;margin:0 -12px 12px;padding:18px 16px 16px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:20px}header p{margin:2px 0 0;opacity:.85;font-size:12.5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(80,40,10,.05)}
+.card h3{margin:0 0 8px;font-size:16px}
+label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;background:#fffdf9;color:var(--ink);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand)}
+textarea{min-height:92px;resize:vertical}textarea.mono,input.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none}
+.btn.full{width:100%}.btn.ghost{background:#f3e8d6;color:var(--brand2)}.btn.ok{background:#25a244}.btn.bad{background:#fbe3e0;color:var(--bad)}.btn.sm{padding:8px 11px;font-size:13px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1 1 auto}
+.cust{display:flex;gap:12px;align-items:center}
+.days{min-width:62px;height:62px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;line-height:1}
+.days small{font-size:10px;font-weight:600;opacity:.9;margin-top:3px}
+.d-ok{background:var(--ok)}.d-warn{background:var(--warn)}.d-bad{background:var(--bad)}
+.cust .info{flex:1;min-width:0}.cust .info b{font-size:16px}.cust .info div{font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;background:#f1e6d4;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav div{display:flex;max-width:640px;width:100%;gap:6px}nav button{flex:1;border:0;background:none;padding:8px 4px;border-radius:12px;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer}
+nav button span{display:block;font-size:20px}nav button.on{background:#fbe9de;color:var(--brand2)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#f3e8d6;color:var(--brand2)}
+.code{background:#1f130d;color:#ffd9b8;padding:12px;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;word-break:break-all;max-height:140px;overflow:auto;user-select:all}
+.note{font-size:12.5px;color:var(--mut);line-height:1.55}.warnbox{background:#fff4dd;border:1px solid #f1d49a;color:#7a5200;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:#2a1a12;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90%}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.lock .card{width:100%;max-width:340px;text-align:center}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script>(async () => {
+// ============================================================
+// Bhatta Owner - offline activation-code generator + customer tracker.
+// Koi server nahi: sab kuch is phone mein hota hai. Code Ed25519 se sign hota hai.
+// ============================================================
+
+const STORE_KEY = "bhatta_owner_v1"; // phone ki local storage ka naam
+const DAY = 86400; // ek din ke seconds
+const SOON_DAYS = 3; // itne din ya kam bachein to "jaldi khatam" dikhao
+
+// ---------- base64url helpers (Rust wali licensing.rs bhi yahi format use karti hai) ----------
+const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64u = (text) => {
+  let s = String(text).trim().replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+};
+const utf8 = (text) => new TextEncoder().encode(text);
+
+// ---------- Ed25519 (phone ki apni WebCrypto se; Chrome/WebView 137+ chahiye) ----------
+const PKCS8_PREFIX = Uint8Array.from([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20]);
+const pkcs8 = (seed) => { const out = new Uint8Array(48); out.set(PKCS8_PREFIX); out.set(seed, 16); return out; };
+const subtle = () => { if (!globalThis.crypto?.subtle) throw new Error("Is browser mein crypto nahi hai"); return crypto.subtle; };
+async function edSign(bytes, seed) {
+  const key = await subtle().importKey("pkcs8", pkcs8(seed), { name: "Ed25519" }, false, ["sign"]);
+  return new Uint8Array(await subtle().sign("Ed25519", key, bytes));
+}
+async function edPublic(seed) {
+  const key = await subtle().importKey("pkcs8", pkcs8(seed), { name: "Ed25519" }, true, ["sign"]);
+  return (await subtle().exportKey("jwk", key)).x; // base64url, wohi format jo Rust ko chahiye
+}
+const toHex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+// ---------- chhoti madadgar cheezein ----------
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const nowSec = () => Math.floor(Date.now() / 1000);
+const money = (n) => "Rs " + Math.round(Number(n) || 0).toLocaleString("en-US");
+const fmtDate = (sec) => new Date(sec * 1000).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const daysLeft = (expiresAt) => (expiresAt <= nowSec() ? 0 : Math.ceil((expiresAt - nowSec()) / DAY));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copy ho gaya"); return; } catch { /* neeche wala tareeqa */ }
+  const area = document.createElement("textarea");
+  area.value = text; document.body.appendChild(area); area.select();
+  try { document.execCommand("copy"); toast("Copy ho gaya"); } catch { toast("Copy nahi hua, khud select karein"); }
+  area.remove();
+}
+
+/** Pakistani number ko wa.me format (92...) mein badalta hai. */
+function waNumber(phone) {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = "92" + d.slice(1);
+  return d;
+}
+const waLink = (phone, text) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;
+const smsLink = (phone, text) => `sms:${String(phone || "").replace(/[^\d+]/g, "")}?body=${encodeURIComponent(text)}`;
+
+// ---------- data (localStorage) ----------
+let memoryOnly = false;
+let db = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data && typeof data.priv === "string" && Array.isArray(data.customers)) return data;
+    }
+  } catch { memoryOnly = true; }
+  // Pehli dafa: nayi key banao. Private key sirf is phone mein rehti hai - backup zaroor lein.
+  const seed = crypto.getRandomValues(new Uint8Array(32));
+  const fresh = { priv: b64u(seed), customers: [], pinHash: "", createdAt: nowSec() };
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(fresh)); } catch { memoryOnly = true; }
+  return fresh;
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch { memoryOnly = true; toast("Save nahi hua - storage band hai"); } }
+let PUB = ""; // public key (start par ek dafa nikalti hai)
+const publicKey = () => PUB;
+const hashPin = async (pin) => toHex(new Uint8Array(await subtle().digest("SHA-256", utf8("bhatta-owner|" + pin))));
+
+// ---------- licence code banana ----------
+// Payload ki shakal bilkul Rust wali LicensePayload jaisi hai (camelCase), phir Ed25519 se sign.
+async function makeCode({ deviceId, name, business, months, expiresAt, licenseId, customerId }) {
+  const issuedAt = nowSec() - 600; // customer ki ghari thori aage ho to bhi masla na ho
+  const payload = { licenseId, customerId, businessName: business || name, deviceId, issuedAt, expiresAt, issuedBy: "owner", version: 1 };
+  const bytes = utf8(JSON.stringify(payload));
+  const signature = await edSign(bytes, fromB64u(db.priv));
+  return `${b64u(bytes)}.${b64u(signature)}`;
+}
+
+// ---------- screens ----------
+const state = { tab: "list", search: "", unlocked: false, formFor: null, result: null };
+
+function render() {
+  const app = $("app");
+  if (db.pinHash && !state.unlocked) {
+    app.innerHTML = `<div class="lock"><div class="card"><h3>🔒 Bhatta Owner</h3><p class="note">PIN likhein</p>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" style="text-align:center;font-size:22px;letter-spacing:6px">
+      <div class="row"><button class="btn full" data-act="unlock">Kholein</button></div></div></div>`;
+    return;
+  }
+  const body = state.tab === "list" ? listScreen() : state.tab === "new" ? formScreen() : safeScreen();
+  app.innerHTML = `<header><h1>🧱 Bhatta Owner</h1><p>Customers aur activation codes${memoryOnly ? " · ⚠ storage band hai, data save nahi hoga" : ""}</p></header>${body}
+    <nav><div>
+      <button data-act="tab" data-tab="list" class="${state.tab === "list" ? "on" : ""}"><span>👥</span>Customers</button>
+      <button data-act="tab" data-tab="new" class="${state.tab === "new" ? "on" : ""}"><span>➕</span>Code banao</button>
+      <button data-act="tab" data-tab="safe" class="${state.tab === "safe" ? "on" : ""}"><span>🔐</span>Key / Backup</button>
+    </div></nav>`;
+  if (state.tab === "list") renderList();
+}
+
+function statusOf(c) {
+  const d = daysLeft(c.expiresAt);
+  return { d, cls: d === 0 ? "d-bad" : d <= SOON_DAYS ? "d-warn" : "d-ok", color: d === 0 ? "var(--bad)" : d <= SOON_DAYS ? "var(--warn)" : "var(--ok)" };
+}
+
+function listScreen() {
+  const all = db.customers;
+  const expired = all.filter((c) => daysLeft(c.expiresAt) === 0).length;
+  const soon = all.filter((c) => { const d = daysLeft(c.expiresAt); return d > 0 && d <= SOON_DAYS; }).length;
+  const received = all.reduce((a, c) => a + (c.history || []).reduce((s, h) => s + (Number(h.price) || 0), 0), 0);
+  return `<div class="stats">
+      <div class="stat"><b>${all.length}</b><span>Kul customer</span></div>
+      <div class="stat"><b style="color:var(--ok)">${all.length - expired - soon}</b><span>Chal rahe</span></div>
+      <div class="stat"><b style="color:var(--warn)">${soon}</b><span>Jaldi khatam</span></div>
+      <div class="stat"><b style="color:var(--bad)">${expired}</b><span>Khatam</span></div>
+    </div>
+    <div class="card" style="padding:10px"><input id="search" placeholder="🔎 Naam, shehar ya phone se dhundein" value="${esc(state.search)}"></div>
+    <div id="list"></div>
+    <p class="note" style="text-align:center">Kul wusool shuda fees: <b>${money(received)}</b></p>`;
+}
+
+function renderList() {
+  const q = state.search.trim().toLowerCase();
+  const rows = db.customers
+    .filter((c) => !q || [c.name, c.business, c.city, c.phone, c.deviceId].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => a.expiresAt - b.expiresAt);
+  $("list").innerHTML = rows.length === 0
+    ? `<div class="empty">${db.customers.length ? "Koi customer nahi mila." : "Abhi koi customer nahi.<br>Neeche <b>➕ Code banao</b> se pehla customer add karein."}</div>`
+    : rows.map((c) => {
+      const s = statusOf(c);
+      const total = Math.max(1, (c.months || 1) * 30);
+      const pct = Math.min(100, Math.round((s.d / total) * 100));
+      return `<div class="card">
+        <div class="cust"><div class="days ${s.cls}">${s.d}<small>din baqi</small></div>
+          <div class="info"><b>${esc(c.name)}</b>${c.business ? ` <span class="pill">${esc(c.business)}</span>` : ""}
+            <div>📍 ${esc(c.city || "—")} · 📞 ${esc(c.phone || "—")}</div>
+            <div>📅 ${s.d === 0 ? "Khatam: " : "Tak: "}${fmtDate(c.expiresAt)} · 💰 ${money(c.price)} / ${c.months} mahina</div>
+            <div class="bar"><i style="width:${pct}%;background:${s.color}"></i></div></div></div>
+        <div class="row">
+          <button class="btn sm" data-act="renew" data-id="${c.id}">🔁 Renew / Naya code</button>
+          <a class="btn sm ok" target="_blank" rel="noopener" href="${waLink(c.phone, reminderText(c))}">💬 Yaad-dehani</a>
+          <a class="btn sm ghost" href="tel:${esc(c.phone)}">📞</a>
+          <button class="btn sm bad" data-act="del" data-id="${c.id}">🗑</button>
+        </div></div>`;
+    }).join("");
+}
+
+function reminderText(c) {
+  const d = daysLeft(c.expiresAt);
+  const who = c.name;
+  if (d === 0) return `Assalam o Alaikum ${who}, aap ke Bhatta Khata Pro ki subscription khatam ho chuki hai. Dobara chalane ke liye fees bhej dein, main naya activation code bhej dunga. Shukriya.`;
+  return `Assalam o Alaikum ${who}, aap ke Bhatta Khata Pro ki subscription mein sirf ${d} din baqi hain (${fmtDate(c.expiresAt)} tak). System band hone se pehle fees bhej dein taake naya activation code bhej sakun. Shukriya.`;
+}
+
+function formScreen() {
+  const c = state.formFor ? db.customers.find((x) => x.id === state.formFor) : null;
+  const r = state.result;
+  const result = r ? `<div class="card" style="border-color:var(--ok)"><h3>✅ Code tayyar hai</h3>
+      <p class="note"><b>${esc(r.name)}</b> · ${r.months} mahina · ${fmtDate(r.expiresAt)} tak</p>
+      <div class="code" id="codebox">${esc(r.code)}</div>
+      <div class="row">
+        <button class="btn" data-act="copycode">📋 Code copy</button>
+        <a class="btn ok" target="_blank" rel="noopener" href="${waLink(r.phone, r.message)}">💬 WhatsApp</a>
+        <a class="btn ghost" href="${smsLink(r.phone, r.message)}">✉ SMS</a>
+      </div>
+      <p class="note" style="margin-top:10px">Customer ye code app ke "Activation code" box mein paste kare. Code sirf usi PC par chalta hai jis ki Device ID aap ne di.</p></div>` : "";
+  return `${result}<div class="card"><h3>${c ? "🔁 Renew: " + esc(c.name) : "➕ Naya customer / code"}</h3>
+    <label>Device ID (customer ki lock screen par likhi hoti hai) *</label>
+    <input id="f_dev" class="mono" placeholder="DEV-xxxxxxxxxxxxxxxx" value="${esc(c?.deviceId || "")}" ${c ? "readonly" : ""}>
+    <label>Customer ka naam *</label><input id="f_name" value="${esc(c?.name || "")}">
+    <label>Bhatte / karobar ka naam</label><input id="f_biz" value="${esc(c?.business || "")}">
+    <label>Phone (WhatsApp wala)</label><input id="f_phone" inputmode="tel" placeholder="03xx xxxxxxx" value="${esc(c?.phone || "")}">
+    <label>Shehar / pata</label><input id="f_city" value="${esc(c?.city || "")}">
+    <label>Kitne mahine ka code?</label>
+    <select id="f_months">${[1, 2, 3, 6, 12].map((m) => `<option value="${m}" ${(c?.months || 1) === m ? "selected" : ""}>${m} mahina</option>`).join("")}</select>
+    <label>Package ki qeemat (Rs)</label><input id="f_price" inputmode="numeric" placeholder="masalan 5000" value="${esc(c?.price || "")}">
+    <div class="row"><button class="btn full" data-act="gen">🔑 Code banao</button></div>
+    ${c ? `<div class="row"><button class="btn ghost full" data-act="cancelform">Naya customer add karna hai</button></div>` : ""}
+    <div class="warnbox">Customer ko apni Device ID bhejni hoti hai: wo app kholta hai, lock screen / License page par "Device ID" copy karke aap ko WhatsApp karta hai. Phir aap yahan paste karke code banate hain. Isi tarah customer list mein khud add ho jata hai.</div></div>`;
+}
+
+function safeScreen() {
+  return `<div class="card"><h3>🔑 Public key</h3>
+      <p class="note">Ye key customer app ki build mein <b>BHATTA_LICENSE_PUBLIC_KEY</b> ke naam se lagti hai. Isi se app aap ke codes pehchanti hai.</p>
+      <div class="code">${esc(publicKey())}</div>
+      <div class="row"><button class="btn" data-act="copypub">📋 Public key copy</button></div></div>
+    <div class="card"><h3>💾 Backup (bohat zaroori)</h3>
+      <p class="note">Is mein aap ki private key aur saare customers hain. Ise WhatsApp "Save messages" ya Gmail drafts mein rakhein. App delete ho gayi aur backup na hua to purane customers ke codes dobara nahi ban sakenge.</p>
+      <div class="row"><button class="btn" data-act="mkbackup">📤 Backup text banao</button></div>
+      <textarea id="bk" class="mono" placeholder="Backup yahan aayega. Restore ke liye yahan paste karein."></textarea>
+      <div class="row"><button class="btn ghost" data-act="copybk">📋 Copy</button><button class="btn bad" data-act="restore">♻ Restore (sab badal dega)</button></div></div>
+    <div class="card"><h3>🔒 App PIN</h3>
+      <p class="note">${db.pinHash ? "PIN laga hua hai." : "PIN laga dein taake koi aur aap ka phone khole to customers/keys na dekh sake."}</p>
+      <input id="newpin" type="password" inputmode="numeric" placeholder="Naya PIN (kam az kam 4 number)">
+      <div class="row"><button class="btn" data-act="setpin">PIN lagayein</button>${db.pinHash ? `<button class="btn bad" data-act="rmpin">PIN hatayein</button>` : ""}</div></div>
+    <div class="card"><h3>ℹ Block / delete ke bare mein</h3>
+      <p class="note">Customer ka system offline chalta hai, is liye aap door se usay band nahi kar sakte. Control ye hai: code ki mudat khatam hote hi system khud lock ho jata hai, aur aap ke naya code dene tak nahi khulta. "🗑" sirf aap ki list se customer hatata hai.</p></div>`;
+}
+
+// ---------- actions ----------
+async function generate() {
+  const deviceId = $("f_dev").value.replace(/\s+/g, "");
+  const name = $("f_name").value.trim();
+  const months = Number($("f_months").value);
+  if (!/^DEV-[A-Za-z0-9]{6,}$/i.test(deviceId)) return toast("Device ID theek likhein (DEV- se shuru)");
+  if (!name) return toast("Customer ka naam likhein");
+  const price = Number($("f_price").value.replace(/[^\d.]/g, "")) || 0;
+  const existing = db.customers.find((c) => c.deviceId === deviceId);
+  // Renew: agar abhi mudat baqi hai to naye mahine uske baad se shuru hote hain.
+  const base = existing && existing.expiresAt > nowSec() ? existing.expiresAt : nowSec();
+  const expiresAt = base + months * 30 * DAY;
+  const customerId = existing?.customerId || "C-" + uid();
+  const licenseId = "L-" + uid();
+  const business = $("f_biz").value.trim();
+  const code = await makeCode({ deviceId, name, business, months, expiresAt, licenseId, customerId });
+  const history = [...(existing?.history || []), { at: nowSec(), months, price, expiresAt }];
+  const record = {
+    id: existing?.id || uid(), customerId, deviceId, name, business, phone: $("f_phone").value.trim(), city: $("f_city").value.trim(),
+    months, price, expiresAt, licenseId, history,
+  };
+  db.customers = existing ? db.customers.map((c) => (c.id === existing.id ? record : c)) : [...db.customers, record];
+  save();
+  state.formFor = record.id;
+  state.result = { code, name, months, expiresAt, phone: record.phone, message: `Bhatta Khata Pro activation code (${months} mahina):\n\n${code}\n\nApp mein "Activation code" wale box mein paste karke Activate dabayein.` };
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function makeBackup() { return JSON.stringify({ app: "bhatta-owner", v: 1, priv: db.priv, customers: db.customers }); }
+
+function restore() {
+  let data;
+  try { data = JSON.parse($("bk").value.trim()); } catch { return toast("Backup text sahi nahi"); }
+  try {
+    if (!data || data.app !== "bhatta-owner" || !Array.isArray(data.customers) || fromB64u(data.priv).length !== 32) throw new Error("bad");
+  } catch { return toast("Ye bhatta-owner ka backup nahi lagta"); }
+  if (!confirm("Maujooda data hat kar backup wala data aa jayega. Jari rakhein?")) return;
+  db = { priv: data.priv, customers: data.customers, pinHash: db.pinHash, createdAt: db.createdAt };
+  save(); toast("Backup restore ho gaya"); render();
+}
+
+document.addEventListener("click", async (event) => {
+  const el = event.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === "unlock") {
+    if ((await hashPin($("pin").value)) === db.pinHash) { state.unlocked = true; render(); } else toast("PIN galat hai");
+  } else if (act === "tab") { state.tab = el.dataset.tab; if (state.tab === "new" && !state.result) state.formFor = null; render(); }
+  else if (act === "renew") { state.formFor = el.dataset.id; state.result = null; state.tab = "new"; render(); window.scrollTo(0, 0); }
+  else if (act === "cancelform") { state.formFor = null; state.result = null; render(); }
+  else if (act === "del") {
+    const c = db.customers.find((x) => x.id === el.dataset.id);
+    if (c && confirm(`"${c.name}" ko list se hata dein? (un ka chalta hua system band nahi hoga)`)) { db.customers = db.customers.filter((x) => x.id !== c.id); save(); render(); }
+  }
+  else if (act === "gen") await generate();
+  else if (act === "copycode") copyText(state.result.code);
+  else if (act === "copypub") copyText(publicKey());
+  else if (act === "mkbackup") { $("bk").value = makeBackup(); toast("Backup tayyar, copy kar lein"); }
+  else if (act === "copybk") { if (!$("bk").value) $("bk").value = makeBackup(); copyText($("bk").value); }
+  else if (act === "restore") restore();
+  else if (act === "setpin") {
+    const pin = $("newpin").value.trim();
+    if (!/^\d{4,12}$/.test(pin)) return toast("PIN 4 se 12 number ka ho");
+    db.pinHash = await hashPin(pin); save(); state.unlocked = true; toast("PIN lag gaya"); render();
+  } else if (act === "rmpin") { db.pinHash = ""; save(); toast("PIN hat gaya"); render(); }
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id === "search") { state.search = event.target.value; renderList(); }
+});
+
+// Shuru: public key nikalo, phir screen dikhao. Agar phone purana ho (Ed25519 nahi) to saaf paigham.
+try { PUB = await edPublic(fromB64u(db.priv)); }
+catch { $("app").innerHTML = '<div class="lock"><div class="card"><h3>Chrome update karein</h3><p class="note">Is app ko naya Android System WebView / Chrome (version 137 ya naya) chahiye. Play Store se "Android System WebView" aur "Chrome" update karein.</p></div></div>'; throw new Error("Ed25519 unsupported"); }
+render();
+// App khuli hone par din badalne se countdown purana na rahe: har minute dobara banao (form/lock par nahi).
+setInterval(() => { if (state.tab === "list" && (!db.pinHash || state.unlocked) && document.activeElement?.id !== "search") render(); }, 60000);
+
+})();
+</script>
+</body>
+</html>

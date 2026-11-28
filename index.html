@@ -353,6 +353,7 @@ document.addEventListener("click", async (event) => {
 
 document.addEventListener("input", (event) => {
   if (event.target.id === "search") { state.search = event.target.value; renderList(); }
+});
 
 // Shuru: public key nikalo, phir screen dikhao. Agar phone purana ho (Ed25519 nahi) to saaf paigham.
 try { PUB = await edPublic(fromB64u(db.priv)); }
